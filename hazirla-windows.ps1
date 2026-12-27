@@ -15,7 +15,7 @@ try {
     & node --test tests/extension.test.mjs
     if ($LASTEXITCODE -ne 0) { throw 'Chrome eklenti testleri başarısız.' }
     & ./build.ps1 -Python $pythonExe
-    & $pythonExe tests/check_packaged_host.py dist/HizliIndir/HizliIndirBrowserHost.exe
+    & $pythonExe tests/check_packaged_host.py dist/StarlitDeskDownloader/StarlitDeskDownloaderBrowserHost.exe
     if ($LASTEXITCODE -ne 0) { throw 'Paketli Chrome host testi başarısız.' }
     & ./build-installer.ps1 -MakeNsis $MakeNsis
 } finally {

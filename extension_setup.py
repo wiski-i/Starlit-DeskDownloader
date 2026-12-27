@@ -63,14 +63,14 @@ def open_chrome_extensions() -> bool:
 def register_native_host() -> bool:
     if sys.platform=='darwin':
         if getattr(sys,'frozen',False):
-            command=[str(Path(sys.executable).with_name('HizliIndirBrowserHost'))]
+            command=[str(Path(sys.executable).with_name('StarlitDeskDownloaderBrowserHost'))]
         else:
             command=[sys.executable,str(ROOT/'native_host.py')]
         subprocess.run([*command,'--register-browser-host'],check=True,capture_output=True,timeout=15)
         return True
     if sys.platform=='win32' and getattr(sys,'frozen',False):
         import winreg
-        host=Path(sys.executable).with_name('HizliIndirBrowserHost.exe')
+        host=Path(sys.executable).with_name('StarlitDeskDownloaderBrowserHost.exe')
         if not host.is_file(): raise FileNotFoundError(host)
         manifest=host.with_name('com.starlit.deskdownloader.json')
         if not manifest.is_file(): raise FileNotFoundError(manifest)

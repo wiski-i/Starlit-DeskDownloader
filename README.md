@@ -1,26 +1,32 @@
 # Starlit DeskDownloader
 
-Hızlı İndir is a Windows and macOS desktop app for saving direct file links and supported videos from Chrome.
+Starlit DeskDownloader is a Windows and macOS desktop app for saving direct file links and supported videos from Chrome.
 
 **[Türkçe kullanıcı kılavuzu](docs/kullanim-kilavuzu.md)** · Windows, macOS ve Chrome kurulumu, ilk indirme, biçim ve kalite seçimi, sorun giderme.
 
+**[Download the latest release](https://github.com/wiski-i/Starlit-DeskDownloader/releases/latest)** · Windows x64, macOS Apple Silicon and Intel, Chrome extension and SHA-256 checksums.
+
 ## Install on Windows
 
-Run the Windows x64 `Setup.exe` from [GitHub Releases](https://github.com/wiski-i/Starlit-DeskDownloader/releases) when a release is available. Setup installs for the current Windows account, adds **Hızlı İndir** to the Start menu, and registers the local connection for the Chrome extension. Close the app from its tray menu before updating or uninstalling it. You can remove it from **Settings → Apps → Installed apps**. Your download folder and preferences are kept.
+Run the Windows x64 Setup EXE. If updating, use **Çıkış** from the tray before running Setup. Setup installs for the current account, registers the Chrome connection and adds **Starlit DeskDownloader** to the Start menu. Upgrading from 0.2.1 preserves your preferences and download folder. To uninstall, use **Settings → Apps → Installed apps**.
 
-The development Chrome extension is a separate ZIP. Extract it into a folder you plan to keep, then use **Load unpacked** on `chrome://extensions` and select that folder. Windows Setup registers the matching host automatically. The manual registry step below is only for testing a portable build.
+## Connect Chrome
 
-## Open the packaged app
+1. In the installed app, click **Eklentiyi kur → Chrome’u aç**. The app registers its native host, copies the extension folder path and opens the Chrome extensions page.
+2. At `chrome://extensions/`, enable **Developer mode**, choose **Load unpacked** and paste the path. Keep this folder. To refresh it after updating, click **Eklentiyi kur** again and reload the extension card.
+3. If you previously used the separate Chrome ZIP, extract the new Chrome ZIP into that same folder and click **Reload**. To switch to the bundled copy, remove the previous card first. The extension ID stays the same.
 
-Double-click `dist/HizliIndir/HizliIndir.exe`. Keep the `_internal` folder alongside the executable if you move it.
+The separate Chrome ZIP is optional. Both copies require the desktop app. No Chrome Web Store installation is required.
+
+## Use the app
 
 1. Open a file URL or supported video page in Chrome and press `Ctrl+Shift+F9`.
-2. Click the Hızlı İndir icon by the Windows clock to see progress. If the page has multiple supported videos, select one in the app.
+2. Click the Starlit DeskDownloader icon by the Windows clock to see progress. If the page has multiple supported videos, select one in the app.
 3. After the download completes, select **Dosyayı göster** to locate the file.
 
 You can also paste any HTTP or HTTPS file URL into the app. Select **Değiştir** to choose another destination. To change the global shortcut, open **Ayarlar → Klavye kısayolu**, press the combination, and select **Kaydet**. Closing the window keeps the shortcut active in the notification area. Open the executable again or click its notification icon to bring back the window. To stop the app, select **Çıkış** from the notification icon menu.
 
-Pick **Biçim** and **Kalite** before downloading. The keyboard shortcut and Chrome’s right-click menu use the last desktop selection. With desktop app 0.2.2 and Chrome extension 0.2.2, the Chrome toolbar popup displays the full tab address, starts with your desktop settings, and lets you override them for a single download. If you already loaded the unpacked extension from the updated folder, use **Reload** on its card at `chrome://extensions`.
+Pick **Biçim** and **Kalite** before downloading. The keyboard shortcut and Chrome’s right-click menu use the last desktop selection. The Chrome toolbar popup displays the full tab address, starts with your desktop settings, and lets you override them for a single download. If you already loaded the unpacked extension from the updated folder, use **Reload** on its card at `chrome://extensions`.
 
 **Orijinal** keeps direct files intact and can prefer a resolution on video pages. Video conversion can lower the source resolution, and the quality label is a ceiling. Audio bit rates apply to the encoded output. For WAV the quality setting controls PCM bit depth. For FLAC it controls lossless compression. Ordinary files such as ZIP and PDF are always saved as received.
 
@@ -28,7 +34,7 @@ Chrome address capture depends on Windows accessibility. If Chrome does not expo
 
 ## Install on macOS
 
-Choose the `macos-arm64.dmg` for Apple Silicon or `macos-x64.dmg` for Intel. Drag `HizliIndir.app` into Applications, then run `register-browser-macos.command` from the mounted disk to register the Chrome host for your account. The command also supports `~/Applications`. Register again after moving the application. This registers Google Chrome; other Chromium browsers need their own host directory.
+Choose the `macos-arm64.dmg` for Apple Silicon or `macos-x64.dmg` for Intel. Drag `StarlitDeskDownloader.app` into Applications, then open the app and follow **Connect Chrome** above. You can also register the host with `register-browser-macos.command` from the mounted disk. The command also supports `~/Applications`. Register again after moving the application. This registers Google Chrome; other Chromium browsers need their own host directory.
 
 These builds use an ad-hoc signature. They do not have an Apple Developer ID signature or notarization. Gatekeeper may require explicitly allowing the app in System Settings. Global shortcut address capture can request macOS Automation permission for System Events and the active browser; the Chrome extension uses Native Messaging independently of AppleScript. If capture fails, paste a URL or use the extension.
 
@@ -51,7 +57,7 @@ The script produces a native-architecture `.app`, DMG and `SHA256SUMS`. Two arch
 Use 64-bit Windows 10/11 or macOS and Python 3.12 for the verified build. Prefer a virtual environment with `requirements-verified.txt`.
 
 ```powershell
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-verified.txt
 ```
 
 ```powershell
@@ -61,7 +67,7 @@ python app.py
 ## Build the Windows package
 
 ```powershell
-python -m pip install pyinstaller
+python -m pip install -r requirements-verified.txt
 ```
 
 ```powershell
@@ -80,18 +86,18 @@ Pass `-MakeNsis` with the full path to `makensis.exe` if it is outside PATH. The
 
 ## Test the Chrome extension on Windows
 
-The development extension lives in `browser_extension`. Its popup sends the active tab, and **Bu bağlantıyı Hızlı İndir’e gönder** sends a link from Chrome’s context menu. The desktop app opens if needed and uses its current download folder. If another download is in progress, the extension reports that the app is busy.
+The development extension lives in `browser_extension`. Its popup sends the active tab, and **Starlit DeskDownloader ile indir** sends a link from Chrome’s context menu. The desktop app opens if needed and uses its current download folder. If another download is in progress, the extension reports that the app is busy.
 
 1. Build the Windows package.
 2. In `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the `browser_extension` folder.
 3. From the repository root, register the native host for the current Windows account:
 
    ```powershell
-   $manifest = (Resolve-Path '.\dist\HizliIndir\com.starlit.deskdownloader.json').Path
+   $manifest = (Resolve-Path '.\dist\StarlitDeskDownloader\com.starlit.deskdownloader.json').Path
    reg add 'HKCU\Software\Google\Chrome\NativeMessagingHosts\com.starlit.deskdownloader' /ve /t REG_SZ /d $manifest /f
    ```
 
-To undo the development registration, remove that host's key and remove the unpacked extension in Chrome. The host manifest, `HizliIndirBrowserHost.exe`, `HizliIndir.exe`, and `_internal` must stay in the same directory. The public key in the development manifest keeps its extension ID stable. A future store build must register its own ID in `allowed_origins` if it differs.
+To undo the development registration, remove that host's key and remove the unpacked extension in Chrome. The host manifest, `StarlitDeskDownloaderBrowserHost.exe`, `StarlitDeskDownloader.exe`, and `_internal` must stay in the same directory. The public key in the development manifest keeps its extension ID stable. A future store build must register its own ID in `allowed_origins` if it differs.
 
 ## Run the download integration tests
 
@@ -115,7 +121,3 @@ Starlit DeskDownloader is licensed under the [GNU General Public License v3.0 on
 The Windows x64 0.2.1 package includes the GPL-enabled [Gyan FFmpeg 9.0.2 essentials build](https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2) as a separate executable. Gyan identifies [FFmpeg commit `946fcce07b`](https://github.com/FFmpeg/FFmpeg/commit/946fcce07b) as the source for that build. The SHA-256 of the packaged executable is `3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec`.
 
 New builds include `THIRD-PARTY.txt` identifying the actual bundled FFmpeg version, provider and SHA-256. Default build scripts use the verified imageio-ffmpeg binary; supplying another binary changes its distribution obligations. The inventory alone is not a redistribution compliance certificate.
-
-## Bundled Chrome Extension setup
-
-The desktop app includes the Extension files. Select **Extension Kur**: it prepares a stable user-data folder and registers the current packaged native host. **Chrome’u aç** copies that folder path and opens Google Chrome at `chrome://extensions/`. Enable Developer mode, choose **Load unpacked**, paste the folder path and confirm. The app can also open the folder or copy its path. The stable location survives application upgrades. Chrome requires this user confirmation for unpacked extensions; the app does not change enterprise policies or browser security settings.

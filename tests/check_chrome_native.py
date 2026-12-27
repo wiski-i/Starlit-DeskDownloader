@@ -40,10 +40,11 @@ def main():
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER,HOST): pass
     except FileNotFoundError: pass
     else: raise RuntimeError('Existing host registration; nothing changed')
-    executable=str(ROOT/'dist/HizliIndir/HizliIndir.exe').replace("'","''")
-    process_query="Get-CimInstance Win32_Process -Filter \"Name='HizliIndir.exe'\" | Where-Object { $_.ExecutablePath -eq '"+executable+"' }"
+    executable=str(ROOT/'dist/StarlitDeskDownloader/StarlitDeskDownloader.exe').replace("'","''")
+    process_query="Get-CimInstance Win32_Process -Filter \"Name='StarlitDeskDownloader.exe'\" | Where-Object { $_.ExecutablePath -eq '"+executable+"' }"
     prior_process=subprocess.run(['powershell','-NoProfile','-Command',process_query+' | Select-Object -ExpandProperty ProcessId'],capture_output=True,text=True,check=True,timeout=15)
     assert not prior_process.stdout.strip(), 'Existing packaged application; nothing changed'
+    (ROOT/'.deps').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='chrome-native-',dir=ROOT/'.deps') as directory:
         folder=Path(directory)
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER,SETTINGS) as key:
@@ -51,13 +52,13 @@ def main():
             except FileNotFoundError: prior=None
             winreg.SetValueEx(key,'downloadFolder',0,winreg.REG_SZ,str(folder))
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER,HOST) as key:
-            winreg.SetValueEx(key,'',0,winreg.REG_SZ,str(ROOT/'dist/HizliIndir/com.starlit.deskdownloader.json'))
+            winreg.SetValueEx(key,'',0,winreg.REG_SZ,str(ROOT/'dist/StarlitDeskDownloader/com.starlit.deskdownloader.json'))
         server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
         Thread(target=server.serve_forever,daemon=True).start()
         context=None
         try:
             with sync_playwright() as p:
-                context=p.chromium.launch_persistent_context(str(folder/'profile'),channel='chromium',headless=True,args=["--enable-unsafe-extension-debugging",'--disable-extensions-except='+str(ROOT/'browser_extension'),'--load-extension='+str(ROOT/'browser_extension')])
+                context=p.chromium.launch_persistent_context(str(folder/'profile'),channel='chromium',headless=True,args=["--enable-unsafe-extension-debugging",'--disable-extensions-except='+str(ROOT/'dist/StarlitDeskDownloader/_internal/browser_extension'),'--load-extension='+str(ROOT/'dist/StarlitDeskDownloader/_internal/browser_extension')])
                 worker=context.service_workers[0] if context.service_workers else context.wait_for_event('serviceworker')
                 assert 'jnhpcainmeohhdljgolpbgkhoodcfape' in worker.url
                 profiles=worker.evaluate("async()=>await chrome.runtime.sendNativeMessage('com.starlit.deskdownloader',{action:'get_profiles'})")
@@ -97,7 +98,12 @@ def main():
                     return reply['result']['result'].get('value')
                 deadline=time.monotonic()+20
                 while evaluate('document.querySelector("#profiles").hidden') and time.monotonic()<deadline: page.wait_for_timeout(100)
+                assert evaluate('document.querySelector("h1").textContent')=='Starlit DeskDownloader'
+                assert evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 assert evaluate('document.querySelector("#format").options.length')==15
+                evaluate('document.querySelector("#format").value="mp3"; document.querySelector("#format").dispatchEvent(new Event("change"))')
+                assert evaluate('document.querySelector("#quality").value')=='192'
+                evaluate('document.querySelector("#quality").value="320"')
                 assert evaluate('document.querySelector("#page").textContent')==url
                 evaluate('document.querySelector("#send").click()')
                 target=folder/'chrome-fixture.pdf'
@@ -117,7 +123,7 @@ def main():
             server.shutdown()
             server.server_close()
             # All fixture downloads completed before stopping our own packaged process.
-            command="Get-CimInstance Win32_Process -Filter \"Name='HizliIndir.exe'\" | Where-Object { $_.ExecutablePath -eq '"+executable+"' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
+            command="Get-CimInstance Win32_Process -Filter \"Name='StarlitDeskDownloader.exe'\" | Where-Object { $_.ExecutablePath -eq '"+executable+"' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
             subprocess.run(['powershell','-NoProfile','-Command',command],check=True,timeout=15)
             winreg.DeleteKey(winreg.HKEY_CURRENT_USER,HOST)
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER,SETTINGS,0,winreg.KEY_SET_VALUE) as key:

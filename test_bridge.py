@@ -93,7 +93,7 @@ class BridgeTests(unittest.TestCase):
             self.assertEqual(first, browser_bridge.socket_name())
 
     def test_platform_launch_options_and_frozen_application_path(self):
-        for platform, frozen, app_name in (("win32", True, "HizliIndir.exe"), ("darwin", True, "HizliIndir"), ("darwin", False, "app.py")):
+        for platform, frozen, app_name in (("win32", True, "StarlitDeskDownloader.exe"), ("darwin", True, "StarlitDeskDownloader"), ("darwin", False, "app.py")):
             with self.subTest(platform=platform, frozen=frozen):
                 calls = []
                 peer = SimpleNamespace(abort=lambda: None)
@@ -151,7 +151,7 @@ class BridgeTests(unittest.TestCase):
 
     def test_macos_registration_frozen_host_path(self):
         with tempfile.TemporaryDirectory() as directory:
-            executable = str(Path(directory) / 'HizliIndir.app/Contents/MacOS/HizliIndirBrowserHost')
+            executable = str(Path(directory) / 'StarlitDeskDownloader.app/Contents/MacOS/StarlitDeskDownloaderBrowserHost')
             with patch.object(native_host, 'sys', SimpleNamespace(platform='darwin', executable=executable, frozen=True)), patch.object(Path, 'home', return_value=Path(directory)):
                 manifest = json.loads(native_host.register_browser_host().read_text(encoding='utf-8'))
                 self.assertEqual(manifest['path'], str(Path(executable).resolve()))

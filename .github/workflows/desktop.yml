@@ -63,15 +63,15 @@ jobs:
         run: ./build.ps1 -Python python
       - name: Verify bundled Windows Extension
         if: runner.os == 'Windows'
-        run: python -c "import json; from pathlib import Path; p=Path('dist/HizliIndir/_internal/browser_extension'); m=json.loads((p/'manifest.json').read_text()); assert m['version']=='0.2.2'; assert all((p/n).is_file() for n in ['bridge.js','worker.js','popup.html','popup.js'])"
+        run: python -c "import json; from pathlib import Path; p=Path('dist/StarlitDeskDownloader/_internal/browser_extension'); m=json.loads((p/'manifest.json').read_text()); assert m['version']==Path('version.txt').read_text().strip(); assert all((p/n).is_file() for n in ['bridge.js','worker.js','popup.html','popup.js'])"
       - name: Test packaged Windows Native Messaging host
         if: runner.os == 'Windows'
-        run: python tests/check_packaged_host.py dist/HizliIndir/HizliIndirBrowserHost.exe
+        run: python tests/check_packaged_host.py dist/StarlitDeskDownloader/StarlitDeskDownloaderBrowserHost.exe
       - name: Smoke test packaged Windows GUI
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $process = Start-Process -FilePath './dist/HizliIndir/HizliIndir.exe' -ArgumentList '--smoke-test' -WindowStyle Hidden -PassThru
+          $process = Start-Process -FilePath './dist/StarlitDeskDownloader/StarlitDeskDownloader.exe' -ArgumentList '--smoke-test' -WindowStyle Hidden -PassThru
           if (!$process.WaitForExit(30000)) {
             $process.Kill()
             throw 'Packaged GUI did not finish its smoke test.'
@@ -84,9 +84,29 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./build-installer.ps1 -MakeNsis 'C:\Program Files (x86)\NSIS\makensis.exe'
-      - name: Test Windows install, reinstall and uninstall
+      - name: Verify clean installation and upgrade from the original Windows release
         if: runner.os == 'Windows'
-        run: python tests/check_windows_installer.py dist/Starlit-DeskDownloader-Setup-0.2.2-win-x64.exe
+        shell: pwsh
+        run: |
+          $version = (Get-Content version.txt -Raw).Trim()
+          $setup = "dist/Starlit-DeskDownloader-Setup-$version-win-x64.exe"
+          python tests/check_windows_installer.py $setup
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $legacy = Join-Path $env:RUNNER_TEMP 'legacy-0.2.1.exe'
+          Invoke-WebRequest 'https://github.com/wiski-i/Starlit-DeskDownloader/releases/download/v0.2.1/Starlit-DeskDownloader-Setup-0.2.1-win-x64.exe' -OutFile $legacy -MaximumRetryCount 2
+          if ((Get-FileHash $legacy).Hash -ne '2323d52c1e65d7a265f7243fef5394f6bc21196b5d3a772470e1139bb5b84f7e') {
+            throw 'Unexpected legacy installer checksum'
+          }
+          python tests/check_windows_installer.py $setup $legacy
+      - name: Test bundled extension and native download in isolated Chromium
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: '0'
+        run: |
+          python -m pip install playwright==1.65.2
+          python -m playwright install chromium --no-shell
+          python tests/check_chrome_native.py
       - name: Build macOS application, DMG and checksum
         if: runner.os == 'macOS'
         run: python build_macos.py
@@ -94,20 +114,20 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          test -x dist/HizliIndir.app/Contents/MacOS/HizliIndir
-          test -f dist/HizliIndir.app/Contents/Resources/browser_extension/manifest.json
-          test -x dist/HizliIndir.app/Contents/MacOS/HizliIndirBrowserHost
-          codesign --verify --deep --strict --verbose=2 dist/HizliIndir.app
-          file dist/HizliIndir.app/Contents/MacOS/HizliIndir
-          test -x dist/HizliIndir.app/Contents/Frameworks/tools/ffmpeg
-          dist/HizliIndir.app/Contents/Frameworks/tools/ffmpeg -version
-          python -c "import plistlib; p=plistlib.load(open('dist/HizliIndir.app/Contents/Info.plist', 'rb')); assert p['CFBundleExecutable'] == 'HizliIndir'; assert not p.get('LSBackgroundOnly', False)"
+          test -x dist/StarlitDeskDownloader.app/Contents/MacOS/StarlitDeskDownloader
+          test -f dist/StarlitDeskDownloader.app/Contents/Resources/browser_extension/manifest.json
+          test -x dist/StarlitDeskDownloader.app/Contents/MacOS/StarlitDeskDownloaderBrowserHost
+          codesign --verify --deep --strict --verbose=2 dist/StarlitDeskDownloader.app
+          file dist/StarlitDeskDownloader.app/Contents/MacOS/StarlitDeskDownloader
+          test -x dist/StarlitDeskDownloader.app/Contents/Frameworks/tools/ffmpeg
+          dist/StarlitDeskDownloader.app/Contents/Frameworks/tools/ffmpeg -version
+          python -c "import plistlib; p=plistlib.load(open('dist/StarlitDeskDownloader.app/Contents/Info.plist', 'rb')); assert p['CFBundleExecutable'] == 'StarlitDeskDownloader'; assert p['CFBundleDisplayName'] == 'Starlit DeskDownloader'; assert not p.get('LSBackgroundOnly', False)"
       - name: Test packaged macOS Native Messaging host
         if: runner.os == 'macOS'
-        run: python tests/check_packaged_host.py dist/HizliIndir.app/Contents/MacOS/HizliIndirBrowserHost
+        run: python tests/check_packaged_host.py dist/StarlitDeskDownloader.app/Contents/MacOS/StarlitDeskDownloaderBrowserHost
       - name: Smoke test packaged macOS GUI
         if: runner.os == 'macOS'
-        run: python -c "import subprocess; subprocess.run(['dist/HizliIndir.app/Contents/MacOS/HizliIndir', '--smoke-test'], timeout=30, check=True)"
+        run: python -c "import subprocess; subprocess.run(['dist/StarlitDeskDownloader.app/Contents/MacOS/StarlitDeskDownloader', '--smoke-test'], timeout=30, check=True)"
       - name: Verify generated DMG
         if: runner.os == 'macOS'
         shell: bash
@@ -118,7 +138,7 @@ jobs:
         run: |
           mkdir -p dist
           version=$(cat version.txt | tr -d '\r\n')
-          (cd browser_extension && zip -r "../dist/Starlit-DeskDownloader-Extension-$version.zip" .)
+          (cd browser_extension && zip -r "../dist/Starlit-DeskDownloader-Chrome-$version.zip" .)
           (cd dist && sha256sum *.zip > SHA256SUMS)
       - name: Upload checked distribution
         uses: actions/upload-artifact@v7

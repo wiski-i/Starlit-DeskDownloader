@@ -11,5 +11,5 @@ export QT_QPA_PLATFORM=offscreen
 .venv/bin/python -m unittest -v
 node --test tests/extension.test.mjs
 .venv/bin/python build_macos.py
-.venv/bin/python tests/check_packaged_host.py dist/HizliIndir.app/Contents/MacOS/HizliIndirBrowserHost
+.venv/bin/python tests/check_packaged_host.py dist/StarlitDeskDownloader.app/Contents/MacOS/StarlitDeskDownloaderBrowserHost
 printf '\nPaket ve SHA256SUMS dist klasöründe.\n'

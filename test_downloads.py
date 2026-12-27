@@ -162,6 +162,15 @@ class DownloadTests(unittest.TestCase):
         self.assertEqual(len(result["saved"]), 1, result)
         self.assertEqual(Path(result["saved"][0]).suffix, ".mp4")
 
+    def test_direct_download_handles_unicode_path_and_escaped_query(self):
+        payload = b"Turkish filename"
+        (self.fixtures / "çağrı.pdf").write_bytes(payload)
+        result = self.run_job("çağrı.pdf?ad=örnek%20dosya")
+        self.assertEqual(len(result["saved"]), 1, result)
+        saved = Path(result["saved"][0])
+        self.assertEqual(saved.name, "çağrı.pdf")
+        self.assertEqual(saved.read_bytes(), payload)
+
     def test_direct_download_keeps_an_existing_file(self):
         first = self.run_job("sample.mp4")
         self.assertEqual(len(first["saved"]), 1, first)

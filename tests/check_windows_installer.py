@@ -14,7 +14,9 @@ import winreg
 ROOT = Path(__file__).resolve().parents[1]
 PRODUCT = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\StarlitDeskDownloader'
 HOST = r'Software\Google\Chrome\NativeMessagingHosts\com.starlit.deskdownloader'
-SHORTCUT = Path(os.environ['APPDATA']) / 'Microsoft/Windows/Start Menu/Programs/Hızlı İndir.lnk'
+SHORTCUT = Path(os.environ['APPDATA']) / 'Microsoft/Windows/Start Menu/Programs/Starlit DeskDownloader.lnk'
+LEGACY_SHORTCUT = SHORTCUT.with_name('Hızlı İndir.lnk')
+VERSION = (ROOT/'version.txt').read_text(encoding='utf-8-sig').strip()
 
 def registry(path):
     try:
@@ -34,15 +36,20 @@ def installed(version, folder):
     assert app.resolve() == (folder / ('app-' + version)).resolve(), app
     manifest = app / 'com.starlit.deskdownloader.json'
     assert Path(registry(HOST)[''][0]).resolve() == manifest.resolve()
-    assert SHORTCUT.is_file()
-    run([sys.executable, str(ROOT/'tests/check_packaged_host.py'), str(app/'HizliIndirBrowserHost.exe')])
-    if version != '0.2.1':
-        run([str(app/'HizliIndir.exe'), '--smoke-test'], env={**os.environ,'QT_QPA_PLATFORM':'offscreen'})
+    host = app / json.loads(manifest.read_text(encoding='utf-8'))['path']
+    run([sys.executable, str(ROOT/'tests/check_packaged_host.py'), str(host)])
+    if version == '0.2.1':
+        assert LEGACY_SHORTCUT.is_file()
+    else:
+        assert SHORTCUT.is_file() and not LEGACY_SHORTCUT.exists()
+        assert values['DisplayName'][0] == 'Starlit DeskDownloader'
+        assert host.name == 'StarlitDeskDownloaderBrowserHost.exe'
+        run([str(app/'StarlitDeskDownloader.exe'), '--smoke-test'], env={**os.environ,'QT_QPA_PLATFORM':'offscreen'})
     return app
 
 def main():
     assert sys.platform == 'win32'
-    assert registry(PRODUCT) is None and registry(HOST) is None and not SHORTCUT.exists(), 'Existing user installation; nothing changed'
+    assert registry(PRODUCT) is None and registry(HOST) is None and not SHORTCUT.exists() and not LEGACY_SHORTCUT.exists(), 'Existing user installation; nothing changed'
     setup = Path(sys.argv[1]).resolve(strict=True)
     old_setup = Path(sys.argv[2]).resolve(strict=True) if len(sys.argv)>2 else None
     settings_before = registry(r'Software\HizliIndir\HizliIndir')
@@ -59,22 +66,22 @@ def main():
             (old_app/'user-sentinel.txt').write_text('keep old user file',encoding='utf-8')
             print('PASS genuine 0.2.1 install, registry, shortcut and installed host')
         run([str(setup), '/S', '/D='+str(folder)])
-        app = installed('0.2.2',folder)
+        app = installed(VERSION,folder)
         assert (folder/'user-sentinel.txt').read_text() == 'keep user file'
         if old_app:
             assert (old_app/'user-sentinel.txt').read_text() == 'keep old user file'
             assert not (old_app/'HizliIndir.exe').exists()
-            print('PASS 0.2.1 -> 0.2.2 upgrade; user files preserved; old program removed')
+            print(f'PASS 0.2.1 -> {VERSION} upgrade; user files preserved; old program removed')
         else:
-            print('PASS 0.2.2 install, registry, shortcut, installed host and GUI')
+            print(f'PASS {VERSION} install, registry, shortcut, installed host and GUI')
         run([str(setup), '/S', '/D='+str(folder)])
-        installed('0.2.2',folder)
+        installed(VERSION,folder)
         print('PASS same-version reinstall')
         # _?= waits for the uninstaller in its own directory; no detached copy.
         run([str(app/'Uninstall.exe'), '/S', '_?='+str(app)])
         assert registry(PRODUCT) is None and registry(HOST) is None
         assert not SHORTCUT.exists()
-        assert not (app/'HizliIndir.exe').exists()
+        assert not (app/'StarlitDeskDownloader.exe').exists()
         assert (folder/'user-sentinel.txt').read_text() == 'keep user file'
         assert registry(r'Software\HizliIndir\HizliIndir') == settings_before
         print('PASS uninstall removes program/host/shortcut and preserves user files/preferences')

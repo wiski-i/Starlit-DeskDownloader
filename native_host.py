@@ -22,7 +22,7 @@ def send_to_desktop(request: BrowserDownload) -> dict:
     socket = connect_to_desktop()
     if socket is None:
         if getattr(sys, "frozen", False):
-            name = "HizliIndir.exe" if sys.platform == "win32" else "HizliIndir"
+            name = "StarlitDeskDownloader.exe" if sys.platform == "win32" else "StarlitDeskDownloader"
             command = [str(Path(sys.executable).with_name(name))]
         else:
             command = [sys.executable, str(Path(__file__).with_name("app.py"))]
@@ -87,11 +87,12 @@ def register_browser_host() -> Path:
         host_path = Path(sys.executable).resolve()
     else:
         host_path = directory / "com.starlit.deskdownloader.sh"
-        marker = "#!/bin/sh\n# Hızlı İndir Native Messaging launcher\n"
-        if host_path.exists() and not host_path.read_text(encoding="utf-8").startswith(marker):
+        marker = "#!/bin/sh\n# Starlit DeskDownloader Native Messaging launcher\n"
+        legacy_marker = "#!/bin/sh\n# Hızlı İndir Native Messaging launcher\n"
+        if host_path.exists() and not host_path.read_text(encoding="utf-8").startswith((marker, legacy_marker)):
             raise FileExistsError(f"Existing launcher was not replaced: {host_path}")
         _write_registration(host_path, marker + "exec " + shlex.join([sys.executable, str(Path(__file__).resolve())]) + "\n", executable=True)
-    manifest = {"name": "com.starlit.deskdownloader", "description": "Hızlı İndir browser bridge", "path": str(host_path), "type": "stdio", "allowed_origins": origins}
+    manifest = {"name": "com.starlit.deskdownloader", "description": "Starlit DeskDownloader browser connection", "path": str(host_path), "type": "stdio", "allowed_origins": origins}
     _write_registration(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     return manifest_path
 

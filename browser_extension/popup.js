@@ -1,4 +1,4 @@
-import {canSend, getProfiles, sendLink, statusText} from "./bridge.js";
+import {canSend, getProfiles, statusText} from "./bridge.js";
 
 const button = document.querySelector("#send");
 const page = document.querySelector("#page");
@@ -67,10 +67,12 @@ async function init() {
     button.disabled = true;
     panel.disabled = true;
     setup.hidden = true;
-    status.textContent = "Hızlı İndir’e bağlanılıyor…";
+    status.textContent = "Starlit DeskDownloader bağlantısı kuruluyor…";
     const profile = panel.hidden ? undefined : {format: format.value, quality: quality.value};
-    const result = await sendLink(tab.url, profile);
-    showStatus(result);
+    const result = await chrome.runtime.sendMessage({
+      action: "download", url: tab.url, tabId: tab.id, profile,
+    }).catch(() => "desktop_unavailable");
+    showStatus(Object.hasOwn(statusText, result) ? result : "desktop_unavailable");
     button.disabled = result === "accepted";
     panel.disabled = result === "accepted";
   });

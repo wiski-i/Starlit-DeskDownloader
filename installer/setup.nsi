@@ -5,13 +5,14 @@ Unicode True
 !include "LogicLib.nsh"
 !include "WordFunc.nsh"
 !include "WinVer.nsh"
+!include "Win\COM.nsh"
 !include "x64.nsh"
 
 !define PRODUCT "Starlit DeskDownloader"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\StarlitDeskDownloader"
 !define CHROME_KEY "Software\Google\Chrome\NativeMessagingHosts\com.starlit.deskdownloader"
 !define HOST_MANIFEST "com.starlit.deskdownloader.json"
-!define SHORTCUT "$SMPROGRAMS\Hızlı İndir.lnk"
+!define SHORTCUT "$SMPROGRAMS\${PRODUCT}.lnk"
 
 Name "${PRODUCT}"
 OutFile "${SETUP_FILE}"
@@ -23,7 +24,7 @@ SetCompressorDictSize 32
 CRCCheck force
 VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey /LANG=1055 "ProductName" "${PRODUCT}"
-VIAddVersionKey /LANG=1055 "FileDescription" "Hızlı İndir Windows Kurulumu"
+VIAddVersionKey /LANG=1055 "FileDescription" "${PRODUCT} Windows Kurulumu"
 VIAddVersionKey /LANG=1055 "FileVersion" "${APP_VERSION}"
 VIAddVersionKey /LANG=1055 "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey /LANG=1055 "LegalCopyright" "Starlit DeskDownloader contributors"
@@ -36,8 +37,8 @@ Var IsUpgrade
 !define MUI_ICON "${APP_ICON}"
 !define MUI_UNICON "${APP_ICON}"
 !define MUI_ABORTWARNING
-!define MUI_FINISHPAGE_RUN "$AppDir\HizliIndir.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Hızlı İndir’i aç"
+!define MUI_FINISHPAGE_RUN "$AppDir\StarlitDeskDownloader.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "${PRODUCT} uygulamasını aç"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
@@ -51,15 +52,18 @@ Var IsUpgrade
 ; Attempt a write handle without changing the file. Windows rejects it while
 ; the executable image is mapped. Never terminate the user's active download.
 !macro RequireClosed Directory
+  ; Prior releases used these executable names.
   !insertmacro CheckExecutable "${Directory}\HizliIndir.exe"
   !insertmacro CheckExecutable "${Directory}\HizliIndirBrowserHost.exe"
+  !insertmacro CheckExecutable "${Directory}\StarlitDeskDownloader.exe"
+  !insertmacro CheckExecutable "${Directory}\StarlitDeskDownloaderBrowserHost.exe"
 !macroend
 
 !macro CheckExecutable FilePath
   ${If} ${FileExists} "${FilePath}"
     System::Call 'kernel32::CreateFileW(w "${FilePath}", i 0x40000000, i 7, p 0, i 3, i 0x80, p 0) p.r0'
     ${If} $0 == -1
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Hızlı İndir çalışıyor veya dosyaya erişilemiyor. Bildirim alanındaki Hızlı İndir simgesinden Çıkış’ı seçip tekrar dene." /SD IDOK
+      MessageBox MB_OK|MB_ICONEXCLAMATION "${PRODUCT} çalışıyor veya dosyaya erişilemiyor. Bildirim alanındaki uygulama simgesinden Çıkış’ı seçip tekrar dene." /SD IDOK
       SetErrorLevel 5
       Abort
     ${EndIf}
@@ -79,6 +83,29 @@ Var IsUpgrade
   StrCpy ${Variable} $1
 !macroend
 
+Function RemoveLegacyShortcut
+  ; Only remove a shortcut targeting the previous installation.
+  StrCpy $4 "$SMPROGRAMS\Hızlı İndir.lnk"
+  IfFileExists "$4" 0 done
+  !insertmacro ComHlpr_CreateInProcInstance ${CLSID_ShellLink} ${IID_IShellLink} r0 ""
+  ${If} $0 P<> 0
+    ${IUnknown::QueryInterface} $0 '("${IID_IPersistFile}",.r1)'
+    ${If} $1 P<> 0
+      ${IPersistFile::Load} $1 '("$4",0).r2'
+      ${If} $2 == 0
+        ${IShellLink::GetPath} $0 '(.r3,${NSIS_MAX_STRLEN},0,0).r2'
+        ${If} $2 == 0
+        ${AndIf} $3 == "$PreviousAppDir\HizliIndir.exe"
+          Delete "$4"
+        ${EndIf}
+      ${EndIf}
+      ${IUnknown::Release} $1 ""
+    ${EndIf}
+    ${IUnknown::Release} $0 ""
+  ${EndIf}
+  done:
+FunctionEnd
+
 Function .onInit
   SetShellVarContext current
   ${IfNot} ${RunningX64}
@@ -95,14 +122,14 @@ Function .onInit
     !insertmacro NormalizePath $PreviousAppDir
     ${GetParent} "$PreviousAppDir" $0
     ${If} $0 != $INSTDIR
-      MessageBox MB_OK|MB_ICONSTOP "Hızlı İndir başka bir klasörde kurulu. Önce o kurulumu kaldır." /SD IDOK
+      MessageBox MB_OK|MB_ICONSTOP "${PRODUCT} başka bir klasörde kurulu. Önce o kurulumu kaldır." /SD IDOK
       SetErrorLevel 4
       Abort
     ${EndIf}
     ReadRegStr $0 HKCU "${UNINSTALL_KEY}" "DisplayVersion"
     ${VersionCompare} "$0" "${APP_VERSION}" $1
     ${If} $1 == 1
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Hızlı İndir’in daha yeni bir sürümü zaten kurulu." /SD IDOK
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Daha yeni bir sürüm zaten kurulu." /SD IDOK
       SetErrorLevel 4
       Abort
     ${EndIf}
@@ -115,7 +142,7 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
-Section "Hızlı İndir"
+Section "${PRODUCT}"
   ${If} $PreviousAppDir != ""
     !insertmacro RequireClosed "$PreviousAppDir"
   ${EndIf}
@@ -125,14 +152,14 @@ Section "Hızlı İndir"
   WriteUninstaller "$AppDir\Uninstall.exe"
   IfErrors payload_failed
 
-  CreateShortcut "${SHORTCUT}" "$AppDir\HizliIndir.exe"
+  CreateShortcut "${SHORTCUT}" "$AppDir\StarlitDeskDownloader.exe"
   WriteRegStr HKCU "${CHROME_KEY}" "" "$AppDir\${HOST_MANIFEST}"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Hızlı İndir (Starlit DeskDownloader)"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "${PRODUCT}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "ApplicationPath" "$AppDir"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$AppDir\HizliIndir.exe"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$AppDir\StarlitDeskDownloader.exe"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$AppDir\Uninstall.exe"'
   WriteRegStr HKCU "${UNINSTALL_KEY}" "QuietUninstallString" '"$AppDir\Uninstall.exe" /S'
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" ${PAYLOAD_KIB}
@@ -143,6 +170,7 @@ Section "Hızlı İndir"
   ${If} $PreviousAppDir != ""
   ${AndIf} $PreviousAppDir != $AppDir
   ${AndIf} ${FileExists} "$PreviousAppDir\Uninstall.exe"
+    Call RemoveLegacyShortcut
     ClearErrors
     ExecWait '"$PreviousAppDir\Uninstall.exe" /S /UPGRADE _?=$PreviousAppDir' $0
     ${IfNot} ${Errors}
@@ -194,7 +222,7 @@ Section "Uninstall"
   ClearErrors
   !insertmacro RemoveFiles "$INSTDIR"
   ${If} ${Errors}
-    MessageBox MB_OK|MB_ICONSTOP "Bazı dosyalara erişilemedi. Hızlı İndir’i kapatıp kaldırmayı tekrar dene." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "Bazı dosyalara erişilemedi. uygulamayı kapatıp kaldırmayı tekrar dene." /SD IDOK
     SetErrorLevel 6
     Abort
   ${EndIf}

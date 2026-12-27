@@ -11,11 +11,11 @@ class ExtensionSetupTests(unittest.TestCase):
             root=Path(directory)
             source=root/'bundle/browser_extension'
             source.mkdir(parents=True)
-            (source/'manifest.json').write_text('{"version":"0.2.2"}')
+            (source/'manifest.json').write_text('{"version":"0.2.3"}')
             (source/'bridge.js').write_text('extension')
             with patch.object(extension_setup,'ROOT',source.parent), patch.object(extension_setup,'user_extension_folder',return_value=root/'stable/ChromeExtension'):
                 folder=extension_setup.prepare_extension()
-                self.assertEqual((folder/'manifest.json').read_text(),'{"version":"0.2.2"}')
+                self.assertEqual((folder/'manifest.json').read_text(),'{"version":"0.2.3"}')
                 self.assertEqual((folder/'bridge.js').read_text(),'extension')
                 (folder/'user-note.txt').write_text('keep')
                 extension_setup.prepare_extension()
@@ -43,9 +43,9 @@ class ExtensionSetupTests(unittest.TestCase):
         import extension_setup
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
-            host=root/'HizliIndirBrowserHost'
+            host=root/'StarlitDeskDownloaderBrowserHost'
             host.touch()
-            with patch.object(extension_setup.sys,'platform','darwin'), patch.object(extension_setup.sys,'frozen',True,create=True), patch.object(extension_setup.sys,'executable',str(root/'HizliIndir')), patch.object(extension_setup.subprocess,'run') as run:
+            with patch.object(extension_setup.sys,'platform','darwin'), patch.object(extension_setup.sys,'frozen',True,create=True), patch.object(extension_setup.sys,'executable',str(root/'StarlitDeskDownloader')), patch.object(extension_setup.subprocess,'run') as run:
                 extension_setup.register_native_host()
                 self.assertEqual(run.call_args.args[0],[str(host),'--register-browser-host'])
 
@@ -55,11 +55,11 @@ class ExtensionSetupTests(unittest.TestCase):
         import sys
         with tempfile.TemporaryDirectory() as directory:
             folder=Path(directory)
-            (folder/'HizliIndirBrowserHost.exe').touch()
+            (folder/'StarlitDeskDownloaderBrowserHost.exe').touch()
             manifest=folder/'com.starlit.deskdownloader.json'
             manifest.write_text('{}')
             registry=MagicMock()
-            with patch.dict(sys.modules,{'winreg':registry}),patch.object(extension_setup.sys,'platform','win32'),patch.object(extension_setup.sys,'frozen',True,create=True),patch.object(extension_setup.sys,'executable',str(folder/'HizliIndir.exe')),patch.object(extension_setup,'user_extension_folder',return_value=folder/'stable/ChromeExtension'):
+            with patch.dict(sys.modules,{'winreg':registry}),patch.object(extension_setup.sys,'platform','win32'),patch.object(extension_setup.sys,'frozen',True,create=True),patch.object(extension_setup.sys,'executable',str(folder/'StarlitDeskDownloader.exe')),patch.object(extension_setup,'user_extension_folder',return_value=folder/'stable/ChromeExtension'):
                 self.assertTrue(extension_setup.register_native_host())
                 self.assertEqual(registry.SetValueEx.call_args.args[-1],str(manifest))
 
@@ -81,7 +81,7 @@ try:
   capture=BrowserCapture(Path('unused'),app)
   window=VideoWindow(app,settings,capture)
   try:
-   button=next((b for b in window.findChildren(QPushButton) if b.text()=='Extension Kur'),None)
+   button=next((b for b in window.findChildren(QPushButton) if b.text()=='Eklentiyi kur'),None)
    assert button is not None
    with patch('app.prepare_extension',return_value=Path(directory)),patch('app.register_native_host') as register:
     colors=[]

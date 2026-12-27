@@ -10,13 +10,18 @@ if (@($Version.Split('.') | Where-Object { [int]$_ -gt 65535 }).Count) {
 }
 
 $compiler = (Get-Command -Name $MakeNsis -CommandType Application).Source
-$bundle = Join-Path $PSScriptRoot 'dist/HizliIndir'
-$icon = Join-Path $PSScriptRoot 'build/HizliIndir.ico'
+$bundle = Join-Path $PSScriptRoot 'dist/StarlitDeskDownloader'
+$icon = Join-Path $PSScriptRoot 'build/StarlitDeskDownloader.ico'
 $manifest = 'com.starlit.deskdownloader.json'
-foreach ($required in @("$bundle/HizliIndir.exe", "$bundle/HizliIndirBrowserHost.exe", "$bundle/$manifest", "$bundle/_internal/tools/ffmpeg.exe", $icon)) {
+foreach ($required in @("$bundle/StarlitDeskDownloader.exe", "$bundle/StarlitDeskDownloaderBrowserHost.exe", "$bundle/$manifest", "$bundle/_internal/tools/ffmpeg.exe", $icon)) {
     if (!(Test-Path -LiteralPath $required -PathType Leaf)) {
         throw "Run build.ps1 first. Missing file: $required"
     }
+}
+
+$extension = Get-Content -Raw -Encoding UTF8 -LiteralPath "$bundle/_internal/browser_extension/manifest.json" | ConvertFrom-Json
+if ($extension.version -ne $Version -or $extension.name -ne 'Starlit DeskDownloader') {
+    throw 'The bundled extension must match the installer name and version. Rebuild the desktop application.'
 }
 
 # Compile an exact file list so upgrades and removal leave any user's files alone.

@@ -1,5 +1,5 @@
 body.lg-theme {
-  width: 336px;
+  width: 368px;
   margin: 0;
   padding: 8px;
   color-scheme: dark;
@@ -9,6 +9,10 @@ body.lg-theme {
   --lg-gap: 12px;
   --lg-control-height: 44px;
 }
+
+header.lg-row { flex-wrap: nowrap; }
+header img { flex: none; }
+.lg-title { font-size: 19px; }
 
 .page {
   margin: 0;
@@ -24,6 +28,7 @@ body.lg-theme {
 .page:focus-visible { outline: 2px solid var(--lg-focus); outline-offset: 3px; }
 
 #profiles {
+  min-inline-size: 0;
   display: grid;
   gap: 10px;
   margin: 0;

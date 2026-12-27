@@ -44,7 +44,7 @@ def main() -> None:
     from theme import mark_pixmap
 
     application = QApplication([])
-    iconset = build / "HizliIndir.iconset"
+    iconset = build / "StarlitDeskDownloader.iconset"
     iconset.mkdir(exist_ok=True)
     for size in (16, 32, 128, 256, 512):
         for scale in (1, 2):
@@ -52,13 +52,13 @@ def main() -> None:
             path = iconset / f"icon_{size}x{size}{suffix}.png"
             if not mark_pixmap(size * scale).save(str(path), "PNG"):
                 raise RuntimeError(f"Could not create icon: {path}")
-    subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(build / "HizliIndir.icns")], check=True)
+    subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(build / "StarlitDeskDownloader.icns")], check=True)
     subprocess.run([
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
-        "--workpath", "build/pyinstaller", "--distpath", "dist", "HizliIndir.spec",
+        "--workpath", "build/pyinstaller", "--distpath", "dist", "StarlitDeskDownloader.spec",
     ], check=True)
-    app = dist / "HizliIndir.app"
-    for name in ("HizliIndir", "HizliIndirBrowserHost"):
+    app = dist / "StarlitDeskDownloader.app"
+    for name in ("StarlitDeskDownloader", "StarlitDeskDownloaderBrowserHost"):
         if not (app / "Contents" / "MacOS" / name).is_file():
             raise RuntimeError(f"Missing bundled executable: {name}")
 
@@ -85,7 +85,7 @@ def main() -> None:
     shutil.copy2(bundled_notice, stage / "THIRD-PARTY.txt")
     output.unlink(missing_ok=True)
     subprocess.run([
-        "hdiutil", "create", "-volname", "Hızlı İndir", "-srcfolder", str(stage),
+        "hdiutil", "create", "-volname", "Starlit DeskDownloader", "-srcfolder", str(stage),
         "-ov", "-format", "UDZO", str(output),
     ], check=True)
     with output.open("rb") as stream:

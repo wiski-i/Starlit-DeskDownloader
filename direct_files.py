@@ -9,7 +9,7 @@ from http.client import HTTPException
 from pathlib import Path
 from typing import Callable
 from urllib.error import URLError
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 from urllib.request import Request, urlopen
 
 from media_convert import MEDIA_SUFFIXES
@@ -82,6 +82,15 @@ def download_direct(
     progress: Callable[[int, float, int], None],
 ) -> DirectDownload | None:
     """Save a non-page response. Let the video engine handle pages and manifests."""
+    # urllib expects an ASCII request target. Keep existing escapes and signed URLs intact.
+    if not url.isascii():
+        parts = urlsplit(url)
+        url = parts._replace(
+            netloc=parts.netloc.encode("idna").decode("ascii"),
+            path=quote(parts.path, safe="/%:@!$&'()*+,;=-._~"),
+            query=quote(parts.query, safe="/?%:@!$&'()*+,;=-._~[]"),
+            fragment="",
+        ).geturl()
     request = Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept-Encoding": "identity"})
     try:
         response = urlopen(request, timeout=8)

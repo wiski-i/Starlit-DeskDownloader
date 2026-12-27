@@ -1,15 +1,20 @@
 from importlib.util import find_spec
 from pathlib import Path
 import sys
+import json
 
 from PyInstaller.utils.hooks import collect_all
 
 
 project = Path(SPECPATH)
+version = (project / "version.txt").read_text(encoding="utf-8-sig").strip()
+manifest = json.loads((project / "browser_extension" / "manifest.json").read_text(encoding="utf-8"))
+if manifest["version"] != version:
+    raise ValueError("Chrome extension version must match version.txt")
 is_mac = sys.platform == "darwin"
 is_windows = sys.platform == "win32"
 ffmpeg = "ffmpeg.exe" if is_windows else "ffmpeg"
-icon = str(project / "build" / ("HizliIndir.icns" if is_mac else "HizliIndir.ico")) if is_mac or is_windows else None
+icon = str(project / "build" / ("StarlitDeskDownloader.icns" if is_mac else "StarlitDeskDownloader.ico")) if is_mac or is_windows else None
 names = ["copy_tr.json", "LICENSE"]
 if is_windows:
     names.append("browser_address.ps1")
@@ -50,27 +55,47 @@ if is_windows:
             and not entry[0].casefold().startswith("icudt")
         ]
 
+def windows_version(executable_name):
+    if not is_windows:
+        return None
+    from PyInstaller.utils.win32 import versioninfo as vi
+    numbers = tuple(map(int, version.split("."))) + (0,)
+    strings = [
+        vi.StringStruct("ProductName", manifest["name"]),
+        vi.StringStruct("FileDescription", manifest["name"] + (" Browser Host" if executable_name.endswith("Host") else "")),
+        vi.StringStruct("ProductVersion", version),
+        vi.StringStruct("FileVersion", version),
+        vi.StringStruct("OriginalFilename", executable_name + ".exe"),
+    ]
+    return vi.VSVersionInfo(
+        ffi=vi.FixedFileInfo(filevers=numbers, prodvers=numbers, fileType=1, OS=0x40004),
+        kids=[vi.StringFileInfo([vi.StringTable("040904B0", strings)]),
+              vi.VarFileInfo([vi.VarStruct("Translation", [1033, 1200])])],
+    )
+
+
 archive = PYZ(analysis.pure, host_analysis.pure)
 executable = EXE(
     archive, analysis.scripts, [], exclude_binaries=True,
-    name="HizliIndir", console=False, icon=icon,
+    name="StarlitDeskDownloader", version=windows_version("StarlitDeskDownloader"), console=False, icon=icon,
 )
 host_options = {"hide_console": "hide-early"} if is_windows else {}
 host = EXE(
     archive, host_analysis.scripts, [], exclude_binaries=True,
-    name="HizliIndirBrowserHost", console=True, icon=icon, **host_options,
+    name="StarlitDeskDownloaderBrowserHost", version=windows_version("StarlitDeskDownloaderBrowserHost"), console=True, icon=icon, **host_options,
 )
 distribution = COLLECT(
     executable, host, analysis.binaries, analysis.datas,
-    host_analysis.binaries, host_analysis.datas, name="HizliIndir",
+    host_analysis.binaries, host_analysis.datas, name="StarlitDeskDownloader",
 )
 if is_mac:
-    version = (project / "version.txt").read_text(encoding="utf-8-sig").strip()
     bundle = BUNDLE(
-        distribution, name="HizliIndir.app", icon=icon,
+        distribution, name="StarlitDeskDownloader.app", icon=icon,
         bundle_identifier="com.starlit.deskdownloader", version=version,
         info_plist={
             "CFBundleShortVersionString": version,
+            "CFBundleName": manifest["name"],
+            "CFBundleDisplayName": manifest["name"],
             "NSHighResolutionCapable": True,
             "LSBackgroundOnly": False,  # COLLECT inherits the console host settings.
             "NSAppleEventsUsageDescription": "Etkin tarayıcı sekmesinin adresini indirmek için okur.",

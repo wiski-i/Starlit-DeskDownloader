@@ -37,3 +37,53 @@ test('profile request and native host failures retain protocol behavior', async 
   assert.equal(await sendLink('https://example.com'), 'desktop_unavailable');
   assert.deepEqual(await getProfiles(), {status: 'desktop_unavailable'});
 });
+
+test('malformed catalogs and unexpected status values are handled without breaking the popup', async () => {
+  const selected = {format: 'mp4', quality: '720'};
+  const item = {key: 'mp4', label: 'MP4', quality: '720', qualities: [{key: '720', label: '720p'}]};
+  const valid = {status: 'profiles', selected, formats: [item]};
+  globalThis.chrome = {runtime: {sendNativeMessage: async () => valid}};
+  assert.deepEqual(await getProfiles(), valid);
+  for (const formats of [[], [null], [item, item], [{...item, qualities: []}], [{...item, quality: '480'}]]) {
+    chrome.runtime.sendNativeMessage = async () => ({...valid, formats});
+    assert.deepEqual(await getProfiles(), {status: 'desktop_unavailable'});
+  }
+  chrome.runtime.sendNativeMessage = async () => ({status: ['accepted']});
+  assert.equal(await sendLink('https://example.com'), 'desktop_unavailable');
+});
+
+test('background delivery survives a closed tab, preserves the profile and refreshes the menu on upgrade', async () => {
+  let installed, clicked, onMessage, menu;
+  const requests = [];
+  globalThis.chrome = {
+    runtime: {
+      id: 'local',
+      onInstalled: {addListener(fn) { installed = fn; }},
+      onMessage: {addListener(fn) { onMessage = fn; }},
+      async sendNativeMessage(host, request) { requests.push(request); return {status: 'accepted'}; },
+    },
+    contextMenus: {
+      removeAll(done) { menu = undefined; done(); },
+      create(entry) { assert.equal(menu, undefined); menu = entry; },
+      onClicked: {addListener(fn) { clicked = fn; }},
+    },
+    action: {async setBadgeText() { throw new Error('Tab already closed'); }},
+  };
+  const worker = await readFile(new URL('../browser_extension/worker.js', import.meta.url), 'utf8');
+  const bundled = worker.replace('./bridge.js', 'data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+  await import('data:text/javascript;base64,' + Buffer.from(bundled).toString('base64'));
+  installed();
+  installed();
+  assert.match(menu.title, /Starlit DeskDownloader/);
+  const url = 'https://example.com/item';
+  const profile = {format: 'mp3', quality: '320'};
+  clicked({menuItemId: menu.id, linkUrl: url}, {id: 7});
+  await new Promise(resolve => setImmediate(resolve));
+  const message = {action: 'download', url, profile, tabId: 7};
+  assert.equal(onMessage(message, {id: 'other'}, () => {}), false);
+  const result = await new Promise(resolve => {
+    assert.equal(onMessage(message, {id: 'local'}, resolve), true);
+  });
+  assert.equal(result, 'accepted');
+  assert.deepEqual(requests, [{action: 'download', url}, {action: 'download', url, profile}]);
+});

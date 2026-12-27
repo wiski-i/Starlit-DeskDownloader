@@ -1,32 +1,21 @@
-HIZLI İNDİR / STARLIT DESKDOWNLOADER 0.2.2
+Starlit DeskDownloader
 
-Windows kullanıcısı:
-Starlit-DeskDownloader-Setup-0.2.2-win-x64.exe dosyasını çalıştır.
-Kurulum Chrome Native Messaging kaydını mevcut kullanıcı için ekler.
-Chrome eklentisi browser_extension klasöründedir; Chrome Geliştirici modu ile yükle.
+Windows 10/11 x64
+Önce açık uygulamayı bildirim alanından Çıkış ile kapat.
+Setup EXE dosyasını çalıştır. Başlat menüsünden Starlit DeskDownloader’ı aç.
 
-macOS kullanıcısı:
-Apple Silicon için macos-arm64, Intel için macos-x64 DMG dosyasını seç.
-HizliIndir.app uygulamasını Applications klasörüne sürükle.
-Ardından DMG içindeki register-browser-macos.command dosyasını çalıştır.
-Bu komut yalnızca Google Chrome kaydını yapar. Uygulamayı taşırsan yeniden çalıştır.
-Global kısayolun etkin sekmeye ulaşması için macOS Otomasyon izni gerekebilir.
-Paketler Apple Developer ID ile imzalanmış veya notarize edilmiş sayılmaz.
+macOS
+Apple Silicon için arm64, Intel için x64 DMG dosyasını kullan.
+StarlitDeskDownloader.app dosyasını Applications klasörüne sürükle ve oradan aç.
+Uygulamayı taşırsan Chrome bağlantısını yeniden kaydet.
 
-Kaynak koddan derleme:
-Python 3.12, Node.js 22 ve internet bağlantısı gerekir.
-Windows: NSIS kur, sonra PowerShell içinde ./hazirla-windows.ps1 çalıştır.
-NSIS PATH'te değilse -MakeNsis 'C:\Program Files (x86)\NSIS\makensis.exe' ver.
-macOS: Terminal içinde bash hazirla-macos.command çalıştır.
-Her Mac yalnızca kendi mimarisi için paket üretir; iki mimari iki ayrı build gerektirir.
+Chrome
+1. Uygulamada Eklentiyi kur ve ardından Chrome’u aç düğmesine bas.
+2. chrome://extensions/ sayfasında Geliştirici modu seçeneğini aç.
+3. Paketlenmemiş öğe yükle düğmesine bas, kopyalanan yolu yapıştır ve klasörü seç.
+4. Herhangi bir web sekmesinde eklentiyi açıp Bu sekmeyi gönder düğmesine bas.
 
-Çıktılar dist/ altında; SHA256SUMS paketlerin SHA-256 özetlerini içerir.
-requirements-verified.txt ana sürümleri sabitler; tam transitif lock dosyası değildir.
-CI Linux testleri, Windows Setup ve iki ayrı macOS DMG için hazırlanmıştır.
-GitHub Actions artifact üretir, otomatik GitHub Release yayımlamaz.
-Gerçek platform doğrulaması için başarılı ilgili Actions çalışmasını kontrol et.
-Canlı sitelerin tamamı yerel fixture testleriyle doğrulanmış sayılmaz.
-Üçüncü taraf binary ayrıntıları paketteki THIRD-PARTY.txt dosyasındadır.
-Ayrıntılı talimatlar README.md ve docs/kullanim-kilavuzu.md içindedir.
+Eklenti uygulamaya dahildir. ZIP ile kurduysan yeni ZIP’i aynı klasöre çıkarıp
+Chrome’da Yeniden yükle düğmesine bas. Aynı eklentiyi iki kez yükleme.
 
-Chrome Extension uygulamanin icindedir. Extension Kur -> Chrome’u ac klasor yolunu kopyalar ve uzantilar sayfasini acar. Gelistirici modu -> Paketlenmemis oge yukle -> yolu yapistirip klasoru sec. Son onay Chrome’da kullanicidadir.
+https://github.com/wiski-i/Starlit-DeskDownloader/releases/latest
